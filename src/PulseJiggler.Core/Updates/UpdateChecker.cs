@@ -207,7 +207,8 @@ public static class UpdateChecker
         }
 
         string expectedPrefix = $"/{expectedOwner}/{expectedRepo}/releases";
-        return uri.AbsolutePath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase);
+        return uri.AbsolutePath.Equals(expectedPrefix, StringComparison.OrdinalIgnoreCase) ||
+               uri.AbsolutePath.StartsWith(expectedPrefix + "/", StringComparison.OrdinalIgnoreCase);
     }
 
     public static UpdateCheckResult ParseReleaseJson(string json, string currentVersion, string owner, string repo)

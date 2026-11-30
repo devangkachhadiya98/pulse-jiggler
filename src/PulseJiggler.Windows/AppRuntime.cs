@@ -49,6 +49,17 @@ public sealed class AppRuntime : IDisposable
         }
     }
 
+    public DateTime? ScheduleEnd
+    {
+        get
+        {
+            lock (gate)
+            {
+                return scheduleEnd;
+            }
+        }
+    }
+
     public EngineSnapshot Snapshot => engine.Snapshot;
 
     public AppRuntime(string? dataDirectoryOverride = null)
@@ -75,7 +86,13 @@ public sealed class AppRuntime : IDisposable
         {
             sessionChanged = value.Session != settings.Session;
             store.Save(value);
-            engine.UpdateOptions(value.Session, clock.Elapsed);
+            var engineOptions = scheduleEnd != null
+                ? value.Session with
+                {
+                    DurationMinutes = 0
+                }
+                : value.Session;
+            engine.UpdateOptions(engineOptions, clock.Elapsed);
             settings = value;
         }
 
@@ -195,13 +212,21 @@ public sealed class AppRuntime : IDisposable
                 lock (gate)
                 {
                     var now = DateTime.Now;
+                    if (engine.Snapshot.State is EngineState.Stopped or EngineState.Error)
+                    {
+                        scheduleEnd = null;
+                    }
+
                     if (engine.Snapshot.State == EngineState.Stopped)
                     {
                         var occurrence = planner.NextStart(settings.Schedules, now);
                         if (occurrence != null)
                         {
                             scheduleEnd = occurrence.EndsAt;
-                            engine.Start(settings.Session, clock.Elapsed);
+                            engine.Start(settings.Session with
+                            {
+                                DurationMinutes = 0
+                            }, clock.Elapsed);
                             Log($"Scheduled session: {occurrence.Rule.Name} until {scheduleEnd:HH:mm}");
                         }
                     }
@@ -220,6 +245,10 @@ public sealed class AppRuntime : IDisposable
 
                     engine.Tick(clock.Elapsed, pauses);
                     var snapshot = engine.Snapshot;
+                    if (snapshot.State == EngineState.Error)
+                    {
+                        scheduleEnd = null;
+                    }
                     string status = $"{snapshot.State}: {snapshot.Message}";
                     if (status != previous)
                     {

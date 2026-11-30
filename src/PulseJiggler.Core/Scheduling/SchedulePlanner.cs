@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PulseJiggler.Core;
 
 public sealed record ScheduleRule
@@ -80,8 +82,8 @@ public sealed class SchedulePlanner
             return null;
         }
 
-        if (!TimeOnly.TryParseExact(rule.Start, "HH:mm", out var start) ||
-            !TimeOnly.TryParseExact(rule.End, "HH:mm", out var end) ||
+        if (!TimeOnly.TryParseExact(rule.Start, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
+            !TimeOnly.TryParseExact(rule.End, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) ||
             start == end)
         {
             return null;
@@ -105,6 +107,6 @@ public sealed class SchedulePlanner
             return null;
         }
 
-        return new ScheduleOccurrence($"{rule.Id}:{date:yyyy-MM-dd}", ends, rule);
+        return new ScheduleOccurrence($"{rule.Id}:{date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}", ends, rule);
     }
 }

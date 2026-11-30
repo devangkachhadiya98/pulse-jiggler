@@ -61,4 +61,13 @@ public class UpdateCheckerTests
         Assert.Equal(UpdateCheckStatus.UpdateAvailable, sanitized.Status);
         Assert.Equal("https://github.com/devang/pulse-jiggler/releases/latest", sanitized.ReleaseUrl);
     }
+
+    [Fact]
+    public void IsTrustedReleaseUrl_RejectsPrefixConfusionAndUntrustedSchemes()
+    {
+        Assert.True(UpdateChecker.IsTrustedReleaseUrl("https://github.com/devang/pulse-jiggler/releases", "devang", "pulse-jiggler"));
+        Assert.True(UpdateChecker.IsTrustedReleaseUrl("https://github.com/devang/pulse-jiggler/releases/tag/v1.1.0", "devang", "pulse-jiggler"));
+        Assert.False(UpdateChecker.IsTrustedReleaseUrl("https://github.com/devang/pulse-jiggler/releasesEvil", "devang", "pulse-jiggler"));
+        Assert.False(UpdateChecker.IsTrustedReleaseUrl("http://github.com/devang/pulse-jiggler/releases", "devang", "pulse-jiggler"));
+    }
 }

@@ -4,10 +4,10 @@
 
 PulseJiggler is designed as a single-user Windows desktop utility with zero background network requirements:
 
-- **Offline by Default:** Automated update checks are disabled (`CheckForUpdatesOnStartup = false`). Network I/O only occurs when a user explicitly enables startup checks or triggers **Check for updates now** in **Settings -> Updates**.
-- **HTTPS-Only Release Queries:** `UpdateChecker` queries the read-only GitHub Releases API exclusively over HTTPS with a bounded timeout (`TimeSpan.FromSeconds(10)`), validates semantic versions, and rejects non-HTTPS download or release page URLs. No telemetry, analytics, or silent binary self-updaters exist.
-- **No Keystroke or Input Content Capture:** Although `WindowsDesktop` installs a low-level input hook (`WH_MOUSE_LL` / `WH_KEYBOARD_LL`) solely to detect physical idle-reset events and yield immediately to the user, key codes, characters, mouse coordinates outside active clamp math, window titles, and clipboard contents are never recorded or exported.
-- **Minimal File Footprint:** All runtime state resides under `%LOCALAPPDATA%\PulseJiggler` (`settings.json` and optional manually exported diagnostic logs). Registry changes are confined to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` only when launch-at-startup is explicitly enabled.
+- **Offline by Default:** Automated update checks are disabled (`CheckForUpdatesOnStartup = false`). Network I/O only occurs when a user explicitly enables startup checks or clicks **Check for updates** in **Settings -> Updates**.
+- **HTTPS-Only Release Queries:** `UpdateChecker` queries the read-only GitHub Releases API exclusively over HTTPS with a bounded timeout (`TimeSpan.FromSeconds(8)`), validates semantic versions, and rejects untrusted hosts, HTTP links, or non-release GitHub paths. No telemetry, analytics, or silent binary self-updaters exist.
+- **No Keystroke Logging or Content Capture:** Although `WindowsDesktop` installs low-level input hooks (`WH_MOUSE_LL` / `WH_KEYBOARD_LL`) so automated pointer motion yields immediately when physical mouse or keyboard input occurs, `WH_KEYBOARD_LL` tracks held-key status solely in a transient in-memory `HashSet<uint>` (cleared on key release) and updates an idle timestamp. Key codes, typed characters, window titles, and clipboard contents are never stored, logged, or exported.
+- **Minimal File Footprint:** All runtime state resides under `%LOCALAPPDATA%\PulseJiggler` (`settings.json`, `settings.json.bak`, and optional manually exported diagnostic logs or unhandled crash logs). Registry changes are confined to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` only when launch-at-startup is explicitly enabled.
 
 ---
 

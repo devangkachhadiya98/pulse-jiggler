@@ -68,20 +68,35 @@ internal static class CursorRecovery
 
         try
         {
-            for (int i = 0; i < 50; i++)
+            readable = true;
+            bool desktopInteractive = desktop.ReadState(BoundaryMode.CurrentMonitor).Interactive;
+
+            if (desktopInteractive)
+            {
+                for (int i = 0; i < 50; i++)
+                {
+                    readable = false;
+                    engine.Tick(TimeSpan.FromSeconds(i * 2));
+                    if (engine.Snapshot.State != EngineState.Paused || engine.Snapshot.PowerActive)
+                    {
+                        throw new Exception($"Cursor read failure must pause rather than end the session: {engine.Snapshot.State}: {engine.Snapshot.Message}");
+                    }
+
+                    readable = true;
+                    engine.Tick(TimeSpan.FromSeconds(i * 2 + 1));
+                    if (engine.Snapshot.State != EngineState.Moving)
+                    {
+                        throw new Exception($"Session failed to resume after cursor access returned: {engine.Snapshot.State}: {engine.Snapshot.Message}");
+                    }
+                }
+            }
+            else
             {
                 readable = false;
-                engine.Tick(TimeSpan.FromSeconds(i * 2));
+                engine.Tick(TimeSpan.Zero);
                 if (engine.Snapshot.State != EngineState.Paused || engine.Snapshot.PowerActive)
                 {
                     throw new Exception($"Cursor read failure must pause rather than end the session: {engine.Snapshot.State}: {engine.Snapshot.Message}");
-                }
-
-                readable = true;
-                engine.Tick(TimeSpan.FromSeconds(i * 2 + 1));
-                if (engine.Snapshot.State != EngineState.Moving)
-                {
-                    throw new Exception($"Session failed to resume after cursor access returned: {engine.Snapshot.State}: {engine.Snapshot.Message}");
                 }
             }
 
@@ -92,7 +107,9 @@ internal static class CursorRecovery
                 throw new Exception("Stopped session restarted or unexpected movement completed");
             }
 
-            Console.WriteLine("PASS: 50 cursor-unavailable/recovery cycles pause and resume without restarting; Stop remains final.");
+            Console.WriteLine(desktopInteractive
+                ? "PASS: 50 cursor-unavailable/recovery cycles pause and resume without restarting; Stop remains final."
+                : "PASS: cursor-unavailable pause and Stop barrier verified (interactive resume skipped in non-interactive session).");
         }
         finally
         {
@@ -141,35 +158,88 @@ internal static class TraySmoke
 
         try
         {
-            if (!RegisterHotKey(second, 51, 0x4003, 0x79))
-            {
-                throw new Exception($"Ctrl+Alt+F10 fixture registration failed: {Marshal.GetLastWin32Error()}, hwnd={second}");
-            }
-
             string icon = Path.Combine(AppContext.BaseDirectory, "mouse_jiggler.ico");
             if (!File.Exists(icon))
             {
                 throw new FileNotFoundException("Smoke test icon not found", icon);
             }
 
+            (string Name, uint Vk)[] candidates =
+            [
+                ("Ctrl+Alt+F8", 0x77),
+                ("Ctrl+Alt+F9", 0x78),
+                ("Ctrl+Alt+F10", 0x79)
+            ];
+
+            string? workingName = null;
+            uint workingVk = 0;
+            string? conflictName = null;
+            bool ownsConflictFixture = false;
+
+            foreach (var (name, vk) in candidates)
+            {
+                if (RegisterHotKey(second, 51, 0x4003, vk))
+                {
+                    if (conflictName == null)
+                    {
+                        conflictName = name;
+                        ownsConflictFixture = true;
+                    }
+                    else
+                    {
+                        UnregisterHotKey(second, 51);
+                    }
+                }
+                else if (conflictName == null)
+                {
+                    // Another process on this workstation already holds this global shortcut.
+                    conflictName = name;
+                }
+            }
+
+            if (conflictName == null)
+            {
+                throw new Exception("Could not establish conflicting hotkey fixture");
+            }
+
             using var tray = new WindowsTray(first, icon, () => { }, () => { }, () => { }, () => { });
 
-            if (!tray.SetHotkey("Ctrl+Alt+F9"))
+            foreach (var (name, vk) in candidates)
             {
-                throw new Exception("Ctrl+Alt+F9 is occupied; hotkey test cannot establish its fixture");
+                if (name == conflictName)
+                {
+                    continue;
+                }
+
+                if (tray.SetHotkey(name))
+                {
+                    workingName = name;
+                    workingVk = vk;
+                    break;
+                }
             }
 
-            if (tray.SetHotkey("Ctrl+Alt+F10"))
+            if (workingName == null)
             {
-                throw new Exception("Conflicting hotkey was incorrectly accepted");
+                if (ownsConflictFixture)
+                {
+                    UnregisterHotKey(second, 51);
+                }
+
+                throw new Exception("All smoke hotkey candidates are occupied; hotkey test cannot establish its fixture");
             }
 
-            if (!tray.HotkeyRegistered || tray.ActiveHotkey != "Ctrl+Alt+F9")
+            if (tray.SetHotkey(conflictName))
+            {
+                throw new Exception($"Conflicting hotkey {conflictName} was incorrectly accepted");
+            }
+
+            if (!tray.HotkeyRegistered || tray.ActiveHotkey != workingName)
             {
                 throw new Exception("Working hotkey was lost on failed replacement");
             }
 
-            if (RegisterHotKey(second, 52, 0x4003, 0x78))
+            if (RegisterHotKey(second, 52, 0x4003, workingVk))
             {
                 UnregisterHotKey(second, 52);
                 throw new Exception("Previous global hotkey was not restored");

@@ -9,14 +9,15 @@ PulseJiggler separates deterministic state management and geometry math (`PulseJ
 ```mermaid
 flowchart LR
     subgraph App["PulseJiggler.App (WinUI 3)"]
-        MW["MainWindow & Pages"]
-        TrayView["Compact / Tray Surface"]
+        AP["App (Mutex + EmergencyStop)"]
+        MW["MainWindow & Compact Studio"]
     end
 
     subgraph Win["PulseJiggler.Windows (Win32)"]
-        WD["WindowsDesktop : IDesktopBridge"]
+        AR["AppRuntime (Worker Loop + Schedules)"]
+        WD["WindowsDesktop : IDesktop"]
         WT["WindowsTray (NotifyIcon + Hotkey)"]
-        AR["AppRuntime (Mutex + Startup + Crash Safe)"]
+        SR["StartupRegistration (HKCU Run)"]
     end
 
     subgraph Core["PulseJiggler.Core (net8.0)"]
@@ -27,45 +28,47 @@ flowchart LR
         UC["UpdateChecker"]
     end
 
-    MW --> SE
-    MW --> SS
+    AP --> MW
+    MW --> AR
+    MW --> WT
+    MW --> SR
     MW --> UC
-    TrayView --> WT
-    WT --> MW
+    AR --> SE
+    AR --> SP
+    AR --> SS
+    AR --> WD
     SE --> WD
     SE --> MP
-    SE --> SP
-    MW --> AR
 ```
 
 ---
 
-## 2. Session State Machine
+## 2. EngineState Lifecycle
 
-Every transition passes through a synchronized `SessionEngine` state gate with a cancellation token and stop-barrier check so stale timer ticks or in-flight pointer segments can never leave an orphan power request or move the cursor after `Stop()`.
+Every transition passes through a synchronized `SessionEngine` state gate with a strict stop barrier so background loop ticks or in-flight pointer segments can never leave an orphan power request or move the cursor after `Stop()`.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Stopped
-    Stopped --> Running: "Start() / Active Schedule Window"
-    Running --> Paused: "Pause(duration) / Break Window"
-    Running --> HumanCooldown: "Physical Input (WH_MOUSE_LL / WH_KEYBOARD_LL)"
-    HumanCooldown --> Running: "Cooldown Elapsed (No Physical Activity)"
-    HumanCooldown --> WaitingMonitor: "Interactive Desktop Unavailable"
-    Running --> WaitingMonitor: "Locked / No Cursor Bounds"
-    WaitingMonitor --> Running: "Desktop & Monitor Bounds Restored"
-    Paused --> Running: "Resume() / Pause Expired"
-    Running --> Stopped: "Stop() / Session Duration Elapsed / Schedule End"
-    Paused --> Stopped: "Stop() / Schedule End"
-    HumanCooldown --> Stopped: "Stop()"
-    WaitingMonitor --> Stopped: "Stop()"
+    Stopped --> Waiting: "Start() / Active Schedule Window"
+    Waiting --> Moving: "MovePointer Enabled & Interval Elapsed"
+    Moving --> Waiting: "Closed Loop Complete"
+    Waiting --> Paused: "Fullscreen, Low Battery, Break, Input Held, Cooldown, or Non-Interactive"
+    Moving --> Paused: "Physical Input, Break, Lock, or Guard Triggered"
+    Paused --> Waiting: "All Safeguards & Breaks Cleared"
+    Waiting --> Stopped: "Stop() / Duration Expired / Schedule End"
+    Moving --> Stopped: "Stop() / Schedule End"
+    Paused --> Stopped: "Stop() / Duration Expired / Schedule End"
+    Waiting --> Error: "Win32 Power or SendInput Failure"
+    Moving --> Error: "Win32 Power or SendInput Failure"
+    Error --> Waiting: "Start() Recovery"
 ```
 
 ---
 
 ## 3. Human Input Hand-Off Sequence
 
-When **Move pointer** is enabled, PulseJiggler pairs closed-loop `SendInput` deltas with low-level hooks and timestamped suppression so synthetic motion never triggers a false human-activity pause, while physical mouse or keyboard input yields immediately.
+When **Move pointer** is enabled, `WindowsDesktop` tags synthetic `SendInput` events with `Native.InputTag` (`0x50554C53`) while monitoring physical mouse/keyboard hooks so synthetic motion never triggers a false cooldown, and physical input yields immediately without snapping the cursor back.
 
 ```mermaid
 sequenceDiagram
@@ -74,17 +77,22 @@ sequenceDiagram
     participant Win as WindowsDesktop (Win32)
     participant User as Physical Mouse / Keyboard
 
-    Engine->>Win: SetPowerState(keepSystem, keepDisplay)
-    Engine->>Path: SampleClosedPath(pattern, amplitude, duration)
-    loop Interpolated Sub-Steps
-        Engine->>Win: Check Stop Barrier & Desktop Interactive
-        Win-->>Engine: ScreenArea Bounds (Clamped 2px Safe Margin)
-        Engine->>Win: SendPointerDelta(dx, dy) [tags LLMHF_INJECTED ignore]
+    Engine->>Win: SetPower(keepAwake, keepDisplayOn)
+    Engine->>Win: ReadState(boundary)
+    Win-->>Engine: DesktopState (Cursor, Bounds, HumanIdle, InputSerial)
+    loop While Paused Reasons Empty & Progress < 1.0
+        Engine->>Path: Sample(pattern, easedProgress, distance, seed)
+        Engine->>Win: Move(bounds.Clamp(origin + offset)) [Extra = InputTag]
         alt Physical User Activity Detected
-            User->>Win: WH_MOUSE_LL / WH_KEYBOARD_LL Event
-            Win-->>Engine: OnHumanActivity()
-            Engine->>Engine: Transition -> HumanCooldown
+            User->>Win: WH_MOUSE_LL / WH_KEYBOARD_LL (Extra != InputTag)
+            Win->>Win: Increment InputSerial & Update HumanIdle
+            Engine->>Win: ReadState(boundary)
+            Win-->>Engine: InputSerial Changed / InputHeld / Cooldown Active
+            Engine->>Win: SetPower(false, false)
         end
+    end
+    opt Loop Complete (p >= 1.0) & No Physical Input
+        Engine->>Win: Tap(KeyboardPulse)
     end
 ```
 
@@ -92,8 +100,8 @@ sequenceDiagram
 
 ## Technical Notes
 
-- **Multi-Monitor Coordinate Safety (`ScreenArea.Clamp`):** Target waypoints are clamped inside `(Left + 2, Top + 2)` to `(Right - 2, Bottom - 2)` of the monitor currently hosting the pointer. When width or height is degenerate (`<= 4` px), `Clamp` falls back to `[Left, Right]` safely without inverting `Math.Clamp` bounds.
-- **No Sensitive Input Logging:** `WH_KEYBOARD_LL` checks only `wmKey` (`WM_KEYDOWN` / `WM_SYSKEYDOWN`) and injected-event flags inside `WindowsDesktop.cs` to compute an idle timestamp. Virtual key codes, scan codes, and text are never stored, surfaced in UI, or written to disk.
-- **Atomic Persistence (`SettingsStore`):** Saves write to a temporary file inside `%LOCALAPPDATA%\PulseJiggler`, validate JSON serialization, and swap into place cleanly, preserving `.bak` recovery if an interrupted write leaves malformed JSON.
-- **Single-Instance & `--smoke-test` Isolation:** Production launches synchronize on `Local\PulseJiggler_SingleInstance_V5` via `AppRuntime.TryAcquireSingleInstance`. Smoke runs (`--smoke-test`) isolate settings and mutex names in temporary per-run paths so automated verification never mutates user preferences.
-- **Clean Power Request Cleanup:** `WindowsDesktop.TryCleanup()` clears `PowerCreateRequest` locks (`PowerRequestExecutionRequired` and `PowerRequestDisplayRequired`) during orderly shutdown and unhandled exception teardown.
+- **Multi-Monitor Coordinate Safety (`WindowsDesktop.Bounds` + `ScreenArea.Clamp`):** `WindowsDesktop.Bounds` returns the active monitor rectangle inset by a 2-pixel safe margin when monitor width and height exceed 4 pixels (or virtual desktop bounds when `BoundaryMode.EntireDesktop` is selected). `ScreenArea.Clamp` clamps target waypoints into `[Left, Math.Max(Left, Right - 1)]` and `[Top, Math.Max(Top, Bottom - 1)]` so degenerate bounds never invert `Math.Clamp` limits.
+- **No Keystroke or Content Logging:** Inside `WindowsDesktop.KeyCallback`, `WH_KEYBOARD_LL` records only whether a physical key is currently held in a private transient in-memory `HashSet<uint>` (reconciled on key-up and `GetAsyncKeyState` polling) and updates an idle timestamp/serial. Virtual key codes, scan codes, and typed characters are never logged, persisted, or displayed.
+- **Atomic Persistence (`SettingsStore`):** Saves serialize to a temporary `.tmp` file inside `%LOCALAPPDATA%\PulseJiggler`, validate JSON serialization, rotate a known-good primary file to `settings.json.bak`, and atomically swap into place so corrupt writes recover cleanly.
+- **Single-Instance & `--smoke-test` Isolation:** Normal launches coordinate on `Local\PulseJiggler.Instance` and `Local\PulseJiggler.Restore` inside `App.xaml.cs`. Verification runs (`--smoke-test` or `--test`) switch to `Local\PulseJiggler.Smoke` and an isolated temporary data directory that is deleted on exit.
+- **Guaranteed Power Request Cleanup:** `WindowsDesktop.SetPower` manages kernel `PowerCreateRequest` locks (`PowerRequestSystemRequired` and `PowerRequestDisplayRequired`), which are explicitly cleared in `SessionEngine.Stop()`, `WindowsDesktop.Dispose()`, and `App.UnhandledException` (`MainWindow.EmergencyStop()`).

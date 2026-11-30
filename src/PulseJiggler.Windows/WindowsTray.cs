@@ -106,9 +106,9 @@ public sealed class WindowsTray : IDisposable
 
     private nint WndProc(nint window, uint message, nuint wParam, nint lParam, nuint id, nuint extra)
     {
-        if (message == taskbarCreated)
+        if (taskbarCreated != 0 && message == taskbarCreated)
         {
-            IsReady = Native.Shell_NotifyIcon(0, ref data);
+            IsReady = icon != 0 && Native.Shell_NotifyIcon(0, ref data);
             return 0;
         }
 

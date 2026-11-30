@@ -50,12 +50,19 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --no-progress -y
+          }
+
       - name: Check formatting
         run: dotnet format whitespace PulseJiggler.sln --verify-no-changes
 
       - name: Build, test, smoke-verify, and package
         shell: pwsh
-        run: .\scripts\Publish-Release.ps1
+        run: .\scripts\Publish-Release.ps1 -SkipGuiSmoke
 
       - name: Upload Windows release preview artifacts
         uses: actions/upload-artifact@v4

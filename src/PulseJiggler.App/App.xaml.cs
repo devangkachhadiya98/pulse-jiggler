@@ -16,6 +16,15 @@ public partial class App : Application
         {
             try
             {
+                window?.EmergencyStop();
+            }
+            catch
+            {
+                // Best-effort power-request release on unhandled crash.
+            }
+
+            try
+            {
                 string dir = isolatedDataDir ?? Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "PulseJiggler");

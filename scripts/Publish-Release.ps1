@@ -10,6 +10,7 @@
 [CmdletBinding()]
 param(
     [switch]$SkipTests,
+    [switch]$SkipGuiSmoke,
     [switch]$SkipInstaller
 )
 
@@ -30,13 +31,16 @@ try {
     }
 
     $OutputDir = Join-Path $RepoRoot 'artifacts'
-    $PublishDir = Join-Path $OutputDir 'publish-win-x64'
-    $StagingDir = Join-Path $OutputDir 'zip-staging'
+    $PublishDir = Join-Path $TempRoot 'publish-win-x64'
+    $StagingDir = Join-Path $TempRoot 'zip-staging'
+    $LegacyPublishDir = Join-Path $OutputDir 'publish-win-x64'
+    $LegacyStagingDir = Join-Path $OutputDir 'zip-staging'
 
-    if (Test-Path $PublishDir) { Remove-Item $PublishDir -Recurse -Force }
-    if (Test-Path $StagingDir) { Remove-Item $StagingDir -Recurse -Force }
+    if (Test-Path $LegacyPublishDir) { Remove-Item $LegacyPublishDir -Recurse -Force }
+    if (Test-Path $LegacyStagingDir) { Remove-Item $LegacyStagingDir -Recurse -Force }
     New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
     New-Item -ItemType Directory -Path $PublishDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
     Write-Host "==> Building PulseJiggler $Version (Release, x64)" -ForegroundColor Cyan
     dotnet build .\PulseJiggler.sln -c Release --artifacts-path $ArtifactsBuildDir
@@ -70,7 +74,7 @@ try {
     # Remove debug symbols from end-user distribution packages
     Get-ChildItem -Path $PublishDir -Filter '*.pdb' -Recurse | Remove-Item -Force
 
-    if (-not $SkipTests) {
+    if (-not $SkipTests -and -not $SkipGuiSmoke) {
         $PublishedExe = Join-Path $PublishDir 'PulseJiggler.App.exe'
         if (-not (Test-Path $PublishedExe)) {
             throw "Expected published executable at $PublishedExe."

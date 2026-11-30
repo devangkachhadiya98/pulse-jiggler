@@ -5,6 +5,7 @@
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>Devang Kachhadiya</Authors>
     <Copyright>Copyright (c) 2026 Devang Kachhadiya. All Rights Reserved.</Copyright>
     <Product>PulseJiggler</Product>

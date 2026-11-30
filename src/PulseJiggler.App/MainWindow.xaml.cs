@@ -43,6 +43,8 @@ public sealed partial class MainWindow : Window
     private readonly Dictionary<string, UIElement> pages = [];
     private readonly List<Border> cards = [];
     private readonly List<StackPanel> flexibleRows = [];
+    private readonly List<Border> scheduleCards = [];
+    private readonly List<StackPanel> scheduleRows = [];
     private readonly Dictionary<NumberBox, Slider> timeSliders = [];
 
     private Grid? motionGrid;
@@ -666,14 +668,22 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            Safe(() =>
+            try
             {
                 StartupRegistration.SetEnabled(launchAtLogin.IsOn);
-                ChangeSettings(runtime.Settings with
+                runtime.UpdateSettings(runtime.Settings with
                 {
                     LaunchAtLogin = launchAtLogin.IsOn
                 });
-            });
+            }
+            catch (Exception ex)
+            {
+                initializing = true;
+                launchAtLogin.IsOn = StartupRegistration.IsEnabled;
+                initializing = false;
+                runtime.Log(ex.Message);
+                Notice("Could not update startup setting", ex.Message);
+            }
         };
 
         checkUpdatesAtStartup.Toggled += (_, _) =>
@@ -880,15 +890,15 @@ public sealed partial class MainWindow : Window
             Pattern = SelectedEnum(pattern, fallback.Pattern),
             Boundary = SelectedEnum(boundary, fallback.Boundary),
             KeyboardPulse = SelectedEnum(keyPulse, fallback.KeyboardPulse),
-            Distance = double.IsFinite(distance.Value) ? (int)distance.Value : fallback.Distance,
+            Distance = double.IsFinite(distance.Value) ? (int)Math.Round(distance.Value) : fallback.Distance,
             MotionSeconds = double.IsFinite(motionSeconds.Value) ? motionSeconds.Value : fallback.MotionSeconds,
             IntervalSeconds = double.IsFinite(interval.Value) ? interval.Value : fallback.IntervalSeconds,
-            JitterPercent = double.IsFinite(jitter.Value) ? (int)jitter.Value : fallback.JitterPercent,
-            IdleSeconds = double.IsFinite(idle.Value) ? (int)idle.Value : fallback.IdleSeconds,
+            JitterPercent = double.IsFinite(jitter.Value) ? (int)Math.Round(jitter.Value) : fallback.JitterPercent,
+            IdleSeconds = double.IsFinite(idle.Value) ? (int)Math.Round(idle.Value) : fallback.IdleSeconds,
             DurationMinutes = duration.SelectedItem is ComboBoxItem d ? (int)d.Tag : fallback.DurationMinutes,
             PauseFullscreen = fullscreen.IsOn,
             BatteryGuard = battery.IsOn,
-            MinimumBattery = double.IsFinite(minimumBattery.Value) ? (int)minimumBattery.Value : fallback.MinimumBattery
+            MinimumBattery = double.IsFinite(minimumBattery.Value) ? (int)Math.Round(minimumBattery.Value) : fallback.MinimumBattery
         };
     }
 
@@ -1039,22 +1049,31 @@ public sealed partial class MainWindow : Window
         start.Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 9, 20, 17));
 
         pulses.Text = s.Pulses.ToString(CultureInfo.CurrentCulture);
+        DateTime? scheduleEndsAt = running ? runtime.ScheduleEnd : null;
+        DateTime nowLocal = DateTime.Now;
         remaining.Text = s.RemainingSeconds > 0
             ? TimeSpan.FromSeconds(s.RemainingSeconds).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
-            : running ? "Unlimited" : "—";
+            : scheduleEndsAt is { } endsAt && endsAt > nowLocal
+                ? (endsAt - nowLocal).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
+                : running ? "Unlimited" : "—";
         power.Text = s.DisplayActive ? "System + display" : s.PowerActive ? "System awake" : "Off";
         next.Text = s.State == EngineState.Moving ? "Moving" : s.NextSeconds > 0 ? $"{s.NextSeconds:0.0}s" : "—";
         tray.Update(s.State.ToString());
 
         if (activePage == "Diagnostics" && !inTray)
         {
-            var events = runtime.Events.ToArray();
-            string newest = events.LastOrDefault() ?? "";
-            if (newest != lastLog)
-            {
-                log.ItemsSource = events.Reverse().ToArray();
-                lastLog = newest;
-            }
+            RefreshDiagnosticsLog();
+        }
+    }
+
+    private void RefreshDiagnosticsLog()
+    {
+        var events = runtime.Events.ToArray();
+        string newest = events.LastOrDefault() ?? "";
+        if (newest != lastLog)
+        {
+            log.ItemsSource = events.Reverse().ToArray();
+            lastLog = newest;
         }
     }
 
@@ -1067,6 +1086,11 @@ public sealed partial class MainWindow : Window
         host.Children.Clear();
         host.Children.Add(pages[name]);
         Reflow();
+        if (name == "Diagnostics")
+        {
+            RefreshDiagnosticsLog();
+        }
+
         if (name == "Motion" && !inTray && AnimationsEnabled())
         {
             previewTimer.Start();
@@ -1288,6 +1312,18 @@ public sealed partial class MainWindow : Window
             work.Y + (work.Height - AppWindow.Size.Height) / 2));
     }
 
+    internal void EmergencyStop()
+    {
+        try
+        {
+            runtime.Stop();
+        }
+        catch
+        {
+            // Best-effort power release when tearing down after an unhandled exception.
+        }
+    }
+
     private void ExitApp()
     {
         exiting = true;
@@ -1400,10 +1436,17 @@ public sealed partial class MainWindow : Window
         bool cancelled = false;
         countdown.Closing += (_, _) => cancelled = true;
         var shown = countdown.ShowAsync();
-        for (int s = 3; s > 0 && !cancelled; s--)
+        try
         {
-            counter.Text = $"Starting in {s}…";
-            await Task.Delay(1000);
+            for (int s = 3; s > 0 && !cancelled; s--)
+            {
+                counter.Text = $"Starting in {s}…";
+                await Task.Delay(1000, lifetimeCts.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
         }
 
         bool begin = !cancelled;
@@ -1429,12 +1472,28 @@ public sealed partial class MainWindow : Window
 
     private void RenderSchedules()
     {
+        foreach (var oldCard in scheduleCards)
+        {
+            cards.Remove(oldCard);
+        }
+
+        scheduleCards.Clear();
+        foreach (var oldRow in scheduleRows)
+        {
+            flexibleRows.Remove(oldRow);
+        }
+
+        scheduleRows.Clear();
         scheduleList.Children.Clear();
         if (runtime.Settings.Schedules.Count == 0)
         {
-            scheduleList.Children.Add(Card(Column(
+            var emptyCard = Card(Column(
                 Text("Your time is yours.", 20, true),
-                Text("Add a work window or a scheduled break. Nothing starts until you enable a rule.", 13))));
+                Text("Add a work window or a scheduled break. Nothing starts until you enable a rule.", 13)));
+            scheduleCards.Add(emptyCard);
+            scheduleList.Children.Add(emptyCard);
+            ApplyColors();
+            Reflow();
             return;
         }
 
@@ -1457,20 +1516,28 @@ public sealed partial class MainWindow : Window
             };
 
             string summary = $"{rule.Start} – {rule.End} · {(rule.IsBreak ? "Break" : "Session")} · {string.Join(", ", rule.Days.Select(d => d.ToString()[..3]))}";
-            scheduleList.Children.Add(Card(Column(
+            var actionRow = Row(
+                Button("Edit", () => _ = EditSchedule(rule.IsBreak, rule)),
+                Button("Remove rule", () =>
+                {
+                    ChangeSettings(runtime.Settings with
+                    {
+                        Schedules = runtime.Settings.Schedules.Where(r => r.Id != rule.Id).ToList()
+                    });
+                    RenderSchedules();
+                }));
+            scheduleRows.Add(actionRow);
+
+            var ruleCard = Card(Column(
                 enabled,
                 Text(summary, 13),
-                Row(
-                    Button("Edit", () => _ = EditSchedule(rule.IsBreak, rule)),
-                    Button("Remove rule", () =>
-                    {
-                        ChangeSettings(runtime.Settings with
-                        {
-                            Schedules = runtime.Settings.Schedules.Where(r => r.Id != rule.Id).ToList()
-                        });
-                        RenderSchedules();
-                    })))));
+                actionRow));
+            scheduleCards.Add(ruleCard);
+            scheduleList.Children.Add(ruleCard);
         }
+
+        ApplyColors();
+        Reflow();
     }
 
     private async Task EditSchedule(bool isBreak, ScheduleRule? existing = null)
@@ -1482,10 +1549,10 @@ public sealed partial class MainWindow : Window
             MaxLength = 80
         };
 
-        TimeSpan startSpan = existing != null && TimeOnly.TryParseExact(existing.Start, "HH:mm", out var parsedStart)
+        TimeSpan startSpan = existing != null && TimeOnly.TryParseExact(existing.Start, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedStart)
             ? parsedStart.ToTimeSpan()
             : TimeSpan.FromHours(isBreak ? 12 : 9).Add(TimeSpan.FromMinutes(isBreak ? 30 : 0));
-        TimeSpan endSpan = existing != null && TimeOnly.TryParseExact(existing.End, "HH:mm", out var parsedEnd)
+        TimeSpan endSpan = existing != null && TimeOnly.TryParseExact(existing.End, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedEnd)
             ? parsedEnd.ToTimeSpan()
             : TimeSpan.FromHours(isBreak ? 13 : 17).Add(TimeSpan.FromMinutes(isBreak ? 15 : 0));
 
@@ -1518,8 +1585,8 @@ public sealed partial class MainWindow : Window
 
         Safe(() =>
         {
-            string startStr = $"{startPicker.Time.Hours:00}:{startPicker.Time.Minutes:00}";
-            string endStr = $"{endPicker.Time.Hours:00}:{endPicker.Time.Minutes:00}";
+            string startStr = string.Create(CultureInfo.InvariantCulture, $"{startPicker.Time.Hours:00}:{startPicker.Time.Minutes:00}");
+            string endStr = string.Create(CultureInfo.InvariantCulture, $"{endPicker.Time.Hours:00}:{endPicker.Time.Minutes:00}");
             var updatedRule = new ScheduleRule
             {
                 Id = existing?.Id ?? Guid.NewGuid().ToString("N"),

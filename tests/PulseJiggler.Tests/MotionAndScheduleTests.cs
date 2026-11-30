@@ -1,3 +1,4 @@
+using System.Globalization;
 using PulseJiggler.Core;
 using Xunit;
 
@@ -91,5 +92,37 @@ public class MotionAndScheduleTests
         var noon = new DateTime(2026, 11, 4, 12, 30, 0);
         Assert.Null(planner.NextStart([brk], noon));
         Assert.Contains("Lunch", planner.Pauses([brk], noon));
+    }
+
+    [Fact]
+    public void SchedulePlannerAndValidation_WorkAcrossNonColonTimeCultures()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            foreach (string name in new[] { "fi-FI", "th-TH" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+                var rule = new ScheduleRule
+                {
+                    Enabled = true,
+                    Start = "09:00",
+                    End = "17:00"
+                };
+
+                var settings = new AppSettings { Schedules = [rule] };
+                SettingsValidation.Validate(settings);
+
+                var planner = new SchedulePlanner();
+                var now = new DateTime(2026, 11, 4, 9, 30, 0);
+                var occurrence = planner.NextStart([rule], now);
+                Assert.NotNull(occurrence);
+                Assert.EndsWith(":2026-11-04", occurrence!.Key, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 }

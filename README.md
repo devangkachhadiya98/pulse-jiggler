@@ -15,11 +15,11 @@
 
 | Capability | Design Details |
 | :--- | :--- |
-| **Windows Power Management** | Uses `PowerCreateRequest` (`PowerRequestExecutionRequired` and `PowerRequestDisplayRequired`) instead of deprecated sleep-timer hacks, paired with safe `TryCleanup()` disposal on exit or crash recovery. |
-| **Live Trajectory Studio** | Supports subtle micro-nudges, closed Bezier splines, circular orbits, and Lissajous figures rendered live on canvas before any pointer motion occurs. |
-| **Human Input Hand-Off** | Low-level `WH_MOUSE_LL` and `WH_KEYBOARD_LL` hooks detect physical user activity, pause automated steps cleanly within a `Stop` barrier, and resume after a configurable idle cooldown without counting synthetic `SendInput` events. |
+| **Windows Power Management** | Uses `PowerCreateRequest` (`PowerRequestSystemRequired` and `PowerRequestDisplayRequired`) instead of legacy sleep-timer overrides, paired with guaranteed cleanup on `Stop()`, `Dispose()`, and unhandled UI crash teardown. |
+| **Live Trajectory Studio** | Synthesizes 9 closed-loop paths (`Bezier`, `Circle`, `FigureEight`, `Spiral`, `Diamond`, `Wave`, `RandomWalk`, `Jump`, and `Micro`) rendered live on canvas before any pointer motion occurs. |
+| **Human Input Hand-Off** | Low-level `WH_MOUSE_LL` and `WH_KEYBOARD_LL` hooks detect physical user activity (filtering out tagged `SendInput` events), pause immediately on input or held keys, and resume after a configurable idle cooldown within a strict `Stop` barrier. |
 | **Weekly Scheduler** | Define recurring Session windows and Break exclusions by weekday and local clock, including overnight windows belonging to their starting weekday, with manual `Stop` suppression for the active occurrence. |
-| **Named Profiles & Compact Mode** | Switch between saved presets (including **Keep awake**, **Subtle Drift**, and **Presentation**), shrink to a compact floating controller, or minimize cleanly to the Windows notification tray with a customizable global hotkey (`Ctrl+Alt+F9`). |
+| **Named Profiles & Compact Mode** | Switch between saved presets (including **Keep awake**, **Gentle motion**, and **Continuous motion**), shrink to an always-on-top compact controller, or minimize cleanly to the Windows notification tray with a customizable global hotkey (`Ctrl+Alt+F9`). |
 | **Offline-First & Self-Contained** | Ships as a standalone WinUI 3 + .NET 8 x64 executable with zero external runtime prerequisites, atomic temp-and-replace settings persistence, and opt-in GitHub Releases version checks (`CheckForUpdatesOnStartup = false` by default). |
 
 ---
@@ -30,7 +30,7 @@
   <tr>
     <td width="50%">
       <img src="docs/screenshots/motion-preview.png" alt="Live Bezier trajectory preview and motion controls" />
-      <p align="center"><em>Live Bezier, Circle, Lissajous, and Micro-nudge preview without moving the live pointer</em></p>
+      <p align="center"><em>Live closed-loop trajectory preview across 9 motion patterns without moving the live pointer</em></p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/schedule.png" alt="Weekly session windows and break exclusion cards" />
@@ -57,16 +57,17 @@ PulseJiggler cleanly isolates deterministic engine logic (`PulseJiggler.Core`) f
 
 ```mermaid
 flowchart TD
-    UI["PulseJiggler.App<br/>WinUI 3 Studio, Compact View & Visual Preview"] --> Engine["SessionEngine<br/>State Machine & Async Step Loop"]
-    Tray["WindowsTray<br/>NotifyIcon, Context Menu & Hotkey"] --> Engine
-    Engine --> Path["MotionPath<br/>MicroNudge / Bezier / Circle / Lissajous"]
-    Engine --> Planner["SchedulePlanner<br/>Session Windows & Break Exclusions"]
-    Engine --> Desktop["IDesktopBridge / WindowsDesktop<br/>PowerCreateRequest, WH_MOUSE_LL / WH_KEYBOARD_LL, SendInput"]
-    UI --> Store["SettingsStore<br/>Atomic Temp-and-Replace %LOCALAPPDATA% JSON"]
+    UI["PulseJiggler.App<br/>MainWindow & Compact Studio"] --> Runtime["AppRuntime<br/>Worker Loop & Schedule Dispatch"]
+    Tray["WindowsTray<br/>NotifyIcon, Menu & Hotkey"] --> UI
+    Runtime --> Engine["SessionEngine<br/>State Machine & Step Loop"]
+    Engine --> Path["MotionPath<br/>9 Closed-Loop Trajectories"]
+    Runtime --> Planner["SchedulePlanner<br/>Session Windows & Breaks"]
+    Engine --> Desktop["IDesktop / WindowsDesktop<br/>PowerCreateRequest, Hooks & SendInput"]
+    Runtime --> Store["SettingsStore<br/>Atomic %LOCALAPPDATA% JSON"]
     UI --> Updater["UpdateChecker<br/>Opt-In GitHub Releases Check (HTTPS Only)"]
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the session state machine, human-input hand-off sequence diagram, multi-monitor `ScreenArea.Clamp` clamping guarantees, and thread safety model.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the `EngineState` state machine, human-input hand-off sequence diagram, multi-monitor `ScreenArea.Clamp` guarantees, and thread safety model.
 
 ---
 
@@ -92,7 +93,7 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 2. Run **`PulseJiggler.App.exe`**.
 
 > [!NOTE]
-> PulseJiggler makes **zero network connections** unless you manually click **Check for updates now** in **Settings -> Updates** or enable opt-in startup checks. Automated update downloads never run silently.
+> PulseJiggler makes **zero network connections** unless you manually click **Check for updates** in **Settings -> Updates** or enable opt-in startup checks. Automated update downloads never run silently.
 
 ---
 
@@ -109,7 +110,7 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 # 1. Build entire solution in Release mode (all warnings treated as errors)
 dotnet build .\PulseJiggler.sln -c Release
 
-# 2. Run xUnit test suite (42 tests across engine, motion, schedules, storage, updater)
+# 2. Run xUnit test suite (44 tests across engine, motion, schedules, storage, updater)
 dotnet test .\tests\PulseJiggler.Tests\PulseJiggler.Tests.csproj -c Release
 
 # 3. Run Win32 native smoke checks (PowerCreateRequest, cursor recovery, hotkey rollback)

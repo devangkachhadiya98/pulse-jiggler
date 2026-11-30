@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS test
 WORKDIR /src
 
-COPY Directory.Build.props ./
+COPY Directory.Build.props .editorconfig ./
 COPY src/PulseJiggler.Core/PulseJiggler.Core.csproj src/PulseJiggler.Core/
 COPY tests/PulseJiggler.Tests/PulseJiggler.Tests.csproj tests/PulseJiggler.Tests/
 

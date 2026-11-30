@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -246,8 +247,8 @@ public static class SettingsValidation
                 rule.Days == null ||
                 rule.Days.Length == 0 ||
                 rule.Days.Any(d => !Enum.IsDefined(d)) ||
-                !TimeOnly.TryParseExact(rule.Start, "HH:mm", out var start) ||
-                !TimeOnly.TryParseExact(rule.End, "HH:mm", out var end) ||
+                !TimeOnly.TryParseExact(rule.Start, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
+                !TimeOnly.TryParseExact(rule.End, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) ||
                 start == end)
             {
                 throw new ArgumentException("Schedule needs valid days and distinct HH:mm start/end times");
