@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Win32 input observer, power-request manager, system tray, and runtime coordinator for PulseJiggler.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PulseJiggler.Core\PulseJiggler.Core.csproj" />
+  </ItemGroup>
+</Project>

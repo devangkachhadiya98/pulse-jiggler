@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Description>Cross-platform session engine, trajectory geometry, scheduling, validation, and atomic storage for PulseJiggler.</Description>
+  </PropertyGroup>
+</Project>

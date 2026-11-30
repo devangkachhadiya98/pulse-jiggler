@@ -1,0 +1,36 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+out/
+publish/
+TestResults/
+coverage/
+*.trx
+*.coverage
+
+# Compiled binaries & packages
+*.exe
+*.dll
+*.pdb
+*.zip
+*.nupkg
+*.snupkg
+*.msix
+
+# IDE & Editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+*.DotSettings.user
+
+# OS & temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.bak
+*.log
