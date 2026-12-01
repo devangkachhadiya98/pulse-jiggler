@@ -81,8 +81,8 @@ try {
         }
 
         Write-Host '==> Running self-contained GUI --smoke-test' -ForegroundColor Cyan
-        & $PublishedExe --smoke-test
-        if ($LASTEXITCODE -ne 0) { throw "Published GUI smoke test failed with exit code $LASTEXITCODE." }
+        $GuiProc = Start-Process -FilePath $PublishedExe -ArgumentList '--smoke-test' -Wait -PassThru
+        if ($GuiProc.ExitCode -ne 0) { throw "Published GUI smoke test failed with exit code $($GuiProc.ExitCode)." }
     }
 
     Write-Host '==> Packaging portable ZIP archive' -ForegroundColor Cyan

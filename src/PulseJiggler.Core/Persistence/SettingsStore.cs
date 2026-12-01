@@ -219,7 +219,7 @@ public static class SettingsValidation
 
         Validate(settings.Session);
 
-        if (settings.Theme is not ("System" or "Light" or "Dark") ||
+        if (settings.Theme is not ("System" or "Obsidian" or "Aurora" or "OLED" or "Daylight" or "Light" or "Dark") ||
             settings.Animation is not ("System" or "Full" or "Reduced" or "Off"))
         {
             throw new ArgumentException("Unknown appearance option");

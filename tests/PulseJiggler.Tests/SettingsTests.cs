@@ -87,4 +87,26 @@ public class SettingsTests
             Directory.Delete(folder, true);
         }
     }
+
+    [Theory]
+    [InlineData("System", true)]
+    [InlineData("Obsidian", true)]
+    [InlineData("Aurora", true)]
+    [InlineData("OLED", true)]
+    [InlineData("Daylight", true)]
+    [InlineData("Dark", true)]
+    [InlineData("Light", true)]
+    [InlineData("NeonInvalid", false)]
+    public void SettingsValidation_AcceptsAllSupportedThemePalettes(string themeName, bool valid)
+    {
+        var settings = new AppSettings { Theme = themeName };
+        if (valid)
+        {
+            SettingsValidation.Validate(settings);
+        }
+        else
+        {
+            Assert.Throws<ArgumentException>(() => SettingsValidation.Validate(settings));
+        }
+    }
 }

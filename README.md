@@ -16,10 +16,10 @@
 | Capability | Design Details |
 | :--- | :--- |
 | **Windows Power Management** | Uses `PowerCreateRequest` (`PowerRequestSystemRequired` and `PowerRequestDisplayRequired`) instead of legacy sleep-timer overrides, paired with guaranteed cleanup on `Stop()`, `Dispose()`, and unhandled UI crash teardown. |
-| **Live Trajectory Studio** | Synthesizes 9 closed-loop paths (`Bezier`, `Circle`, `FigureEight`, `Spiral`, `Diamond`, `Wave`, `RandomWalk`, `Jump`, and `Micro`) rendered live on canvas before any pointer motion occurs. |
+| **Live Trajectory Studio** | Synthesizes 9 closed-loop paths (`Bezier`, `Circle`, `FigureEight`, `Spiral`, `Diamond`, `Wave`, `RandomWalk`, `Jump`, and `Micro`) via one-click pattern chips and a live trajectory scope before any pointer motion occurs. |
 | **Human Input Hand-Off** | Low-level `WH_MOUSE_LL` and `WH_KEYBOARD_LL` hooks detect physical user activity (filtering out tagged `SendInput` events), pause immediately on input or held keys, and resume after a configurable idle cooldown within a strict `Stop` barrier. |
 | **Weekly Scheduler** | Define recurring Session windows and Break exclusions by weekday and local clock, including overnight windows belonging to their starting weekday, with manual `Stop` suppression for the active occurrence. |
-| **Named Profiles & Compact Mode** | Switch between saved presets (including **Keep awake**, **Gentle motion**, and **Continuous motion**), shrink to an always-on-top compact controller, or minimize cleanly to the Windows notification tray with a customizable global hotkey (`Ctrl+Alt+F9`). |
+| **Multi-Theme Studio & Compact HUD** | Includes a sculpted icon rail, live hexagonal telemetry gauge, one-click duration pills (`15m`..`8h` / infinity), quick profile chips (**Keep awake**, **Gentle motion**, **Continuous motion**), 4 instant visual themes (`Obsidian`, `Aurora`, `OLED`, `Daylight`, plus `System`), and an always-on-top compact HUD. |
 | **Offline-First & Self-Contained** | Ships as a standalone WinUI 3 + .NET 8 x64 executable with zero external runtime prerequisites, atomic temp-and-replace settings persistence, and opt-in GitHub Releases version checks (`CheckForUpdatesOnStartup = false` by default). |
 
 ---
@@ -39,12 +39,12 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/settings.png" alt="Theme, hotkey, startup, and opt-in update settings" />
-      <p align="center"><em>Appearance, global hotkey, sign-in startup, and opt-in release check controls</em></p>
+      <img src="docs/screenshots/settings.png" alt="Multi-palette theme swatches, hotkey, startup, and opt-in update settings" />
+      <p align="center"><em>Obsidian, Aurora, OLED, and Daylight swatches, global hotkey, and opt-in release checks</em></p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/home-light.png" alt="PulseJiggler light theme dashboard" />
-      <p align="center"><em>System-matched Light theme with quick session toggles and metric tiles</em></p>
+      <img src="docs/screenshots/home-light.png" alt="PulseJiggler Daylight light theme home deck" />
+      <p align="center"><em>Daylight theme featuring one-click duration pills, hex gauge, and live trajectory scope</em></p>
     </td>
   </tr>
 </table>
@@ -110,7 +110,7 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 # 1. Build entire solution in Release mode (all warnings treated as errors)
 dotnet build .\PulseJiggler.sln -c Release
 
-# 2. Run xUnit test suite (44 tests across engine, motion, schedules, storage, updater)
+# 2. Run xUnit test suite (52 tests across engine, motion, schedules, storage, updater)
 dotnet test .\tests\PulseJiggler.Tests\PulseJiggler.Tests.csproj -c Release
 
 # 3. Run Win32 native smoke checks (PowerCreateRequest, cursor recovery, hotkey rollback)
