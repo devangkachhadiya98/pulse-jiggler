@@ -180,21 +180,14 @@ internal static class TraySmoke
             {
                 if (RegisterHotKey(second, 51, 0x4003, vk))
                 {
-                    if (conflictName == null)
-                    {
-                        conflictName = name;
-                        ownsConflictFixture = true;
-                    }
-                    else
-                    {
-                        UnregisterHotKey(second, 51);
-                    }
-                }
-                else if (conflictName == null)
-                {
-                    // Another process on this workstation already holds this global shortcut.
                     conflictName = name;
+                    ownsConflictFixture = true;
+                    break;
                 }
+
+                // Another process on this workstation already holds this global shortcut.
+                conflictName = name;
+                break;
             }
 
             if (conflictName == null)
