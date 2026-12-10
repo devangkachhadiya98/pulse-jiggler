@@ -1,8 +1,6 @@
 # PulseJiggler
 
-<!-- After pushing to GitHub, uncomment and replace <your-github-username> with your GitHub handle:
-[![CI](https://img.shields.io/github/actions/workflow/status/<your-github-username>/pulse-jiggler/ci.yml?branch=main&label=CI)](.github/workflows/ci.yml)
--->
+[![CI](https://img.shields.io/github/actions/workflow/status/devangkachhadiya98/pulse-jiggler/ci.yml?branch=main&label=CI)](.github/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0f172a)](.github/workflows/release.yml)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20WinUI%203-10b981)](Directory.Build.props)
 [![Offline](https://img.shields.io/badge/telemetry-100%25%20offline%20by%20default-1e293b)](SECURITY.md)
@@ -79,7 +77,7 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 
 ### Option A: Windows Installer (`PulseJiggler-Setup-1.0.0.exe`, Recommended)
 
-1. Download **`PulseJiggler-Setup-1.0.0.exe`** and **`SHA256SUMS.txt`** from the [Releases](https://github.com/<your-github-username>/pulse-jiggler/releases) page.
+1. Download **`PulseJiggler-Setup-1.0.0.exe`** and **`SHA256SUMS.txt`** from the [Releases](https://github.com/devangkachhadiya98/pulse-jiggler/releases) page.
 2. *(Optional)* Verify the download checksum in PowerShell:
    ```powershell
    Get-FileHash .\PulseJiggler-Setup-1.0.0.exe -Algorithm SHA256
@@ -104,7 +102,7 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 
 Pre-built GitHub Release binaries are currently **unsigned** (no commercial Authenticode certificate). On another PC:
 
-- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` or check the GitHub build provenance (`gh attestation verify PulseJiggler-Setup-1.0.0.exe --owner <your-github-username>`).
+- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` or check the GitHub build provenance (`gh attestation verify PulseJiggler-Setup-1.0.0.exe --owner devangkachhadiya98`).
 - **Windows Defender SmartScreen:** If Windows shows *"Windows protected your PC"*, click **More info -> Run anyway** after verifying the checksum/attestation.
 - **Windows 11 Smart App Control:** On clean Windows 11 installations with Smart App Control in **Evaluation** or **On** mode, unsigned executables may be blocked outright. In that case, build and run directly from source with `dotnet run --project src/PulseJiggler.App/PulseJiggler.App.csproj -c Release`.
 

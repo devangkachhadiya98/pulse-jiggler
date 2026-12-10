@@ -15,7 +15,7 @@
 
 #define MyAppName "PulseJiggler"
 #define MyAppPublisher "Devang Kachhadiya"
-#define MyAppURL "https://github.com/<your-github-username>/pulse-jiggler"
+#define MyAppURL "https://github.com/devangkachhadiya98/pulse-jiggler"
 #define MyAppExeName "PulseJiggler.App.exe"
 #define MyAppMutexName "Local\PulseJiggler.Instance"
 
