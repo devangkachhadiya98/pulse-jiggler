@@ -75,6 +75,28 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function IsVcRedistX64Installed(): Boolean;
+var
+  Installed: Cardinal;
+begin
+  Result :=
+    (RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1)) or
+    (RegQueryDWordValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1));
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if (not IsVcRedistX64Installed()) and (not WizardSilent()) then
+  begin
+    MsgBox(
+      'Microsoft Visual C++ 2015-2022 Redistributable (x64) was not detected on this system.'#13#10#13#10 +
+      'Most Windows 10/11 PCs already include it. If PulseJiggler fails to launch after installation, install the official x64 VC++ Redistributable from Microsoft:' + #13#10 +
+      'https://aka.ms/vs/17/release/vc_redist.x64.exe',
+      mbInformation, MB_OK);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   UserDataDir: string;

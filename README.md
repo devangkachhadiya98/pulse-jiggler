@@ -1,6 +1,8 @@
 # PulseJiggler
 
+<!-- After pushing to GitHub, uncomment and replace <your-github-username> with your GitHub handle:
 [![CI](https://img.shields.io/github/actions/workflow/status/<your-github-username>/pulse-jiggler/ci.yml?branch=main&label=CI)](.github/workflows/ci.yml)
+-->
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0f172a)](.github/workflows/release.yml)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20WinUI%203-10b981)](Directory.Build.props)
 [![Offline](https://img.shields.io/badge/telemetry-100%25%20offline%20by%20default-1e293b)](SECURITY.md)
@@ -93,7 +95,18 @@ End users do not need .NET SDKs, Visual Studio, or the Windows App SDK Runtime p
 2. Run **`PulseJiggler.App.exe`**.
 
 > [!NOTE]
+> On a brand-new Windows 10/11 install, unpackaged WinUI 3 apps require the standard **Microsoft Visual C++ 2015-2022 Redistributable (x64)** (`https://aka.ms/vs/17/release/vc_redist.x64.exe`). The Setup wizard checks for it automatically.
+
+> [!NOTE]
 > PulseJiggler makes **zero network connections** unless you manually click **Check for updates** in **Settings -> Updates** or enable opt-in startup checks. Automated update downloads never run silently.
+
+### Windows SmartScreen & Verification
+
+Pre-built GitHub Release binaries are currently **unsigned** (no commercial Authenticode certificate). On another PC:
+
+- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` or check the GitHub build provenance (`gh attestation verify PulseJiggler-Setup-1.0.0.exe --owner <your-github-username>`).
+- **Windows Defender SmartScreen:** If Windows shows *"Windows protected your PC"*, click **More info -> Run anyway** after verifying the checksum/attestation.
+- **Windows 11 Smart App Control:** On clean Windows 11 installations with Smart App Control in **Evaluation** or **On** mode, unsigned executables may be blocked outright. In that case, build and run directly from source with `dotnet run --project src/PulseJiggler.App/PulseJiggler.App.csproj -c Release`.
 
 ---
 
