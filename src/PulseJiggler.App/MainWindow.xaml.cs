@@ -1824,7 +1824,8 @@ public sealed partial class MainWindow : Window
         string newest = events.LastOrDefault() ?? "";
         if (newest != lastLog)
         {
-            log.ItemsSource = events.Reverse().ToArray();
+            Array.Reverse(events);
+            log.ItemsSource = events;
             lastLog = newest;
         }
     }
