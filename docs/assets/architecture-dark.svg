@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" role="img" aria-label="PulseJiggler decoupled WinUI 3 and Win32 architecture">
+  <defs>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#A78BFA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#60A5FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <linearGradient id="pj-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+  </defs>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- Connectors -->
+    <path d="M 248 112 L 290 112" fill="none" stroke="#A78BFA" stroke-width="2" marker-end="url(#arrow-violet)"/>
+    <text x="269" y="100" text-anchor="middle" font-size="11.5" font-weight="500" fill="#8B949E">drives</text>
+
+    <path d="M 526 112 L 568 112" fill="none" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <text x="547" y="100" text-anchor="middle" font-size="11.5" font-weight="500" fill="#8B949E">calls</text>
+
+    <!-- Card 1: PulseJiggler.App -->
+    <g>
+      <rect x="20" y="24" width="224" height="178" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <path d="M 34 24 H 230 A 14 14 0 0 1 244 38 V 30 H 20 V 38 A 14 14 0 0 1 34 24 Z" fill="#A78BFA"/>
+      <text x="36" y="55" font-size="14.5" font-weight="700" fill="#F0F6FC">PulseJiggler.App</text>
+      <text x="36" y="75" font-size="12" fill="#8B949E">WinUI 3 · Desktop Studio</text>
+
+      <rect x="36" y="90" width="192" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="107" font-size="12" fill="#E6EDF3">Hex Gauge &amp; Live Preview</text>
+      <rect x="36" y="123" width="192" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="140" font-size="12" fill="#E6EDF3">Compact Always-On-Top HUD</text>
+      <rect x="36" y="156" width="192" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="173" font-size="12" fill="#E6EDF3">System Tray &amp; Global Hotkey</text>
+    </g>
+
+    <!-- Card 2: PulseJiggler.Core -->
+    <g>
+      <rect x="296" y="16" width="226" height="194" rx="14" fill="#161B22" stroke="#A78BFA" stroke-width="1.5"/>
+      <path d="M 310 16 H 508 A 14 14 0 0 1 522 30 V 23 H 296 V 30 A 14 14 0 0 1 310 16 Z" fill="url(#pj-grad)"/>
+      <text x="312" y="49" font-size="14.5" font-weight="700" fill="#F0F6FC">PulseJiggler.Core</text>
+      <text x="312" y="69" font-size="12" fill="#8B949E">Platform-neutral · .NET 8</text>
+
+      <rect x="312" y="84" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="323" y="101" font-size="12" fill="#E6EDF3">SessionEngine + 9 Paths</text>
+      <rect x="312" y="117" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="323" y="134" font-size="12" fill="#E6EDF3">Weekly Session/Break Rules</text>
+      <rect x="312" y="150" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="323" y="167" font-size="12" fill="#E6EDF3">Atomic JSON SettingsStore</text>
+
+      <text x="409" y="196" text-anchor="middle" font-size="11.5" font-weight="600" fill="#A78BFA">52 xUnit tests on Linux CI</text>
+    </g>
+
+    <!-- Card 3: PulseJiggler.Windows -->
+    <g>
+      <rect x="574" y="24" width="226" height="178" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <path d="M 588 24 H 786 A 14 14 0 0 1 800 38 V 30 H 574 V 38 A 14 14 0 0 1 588 24 Z" fill="#60A5FA"/>
+      <text x="590" y="55" font-size="14.5" font-weight="700" fill="#F0F6FC">PulseJiggler.Windows</text>
+      <text x="590" y="75" font-size="12" fill="#8B949E">Native Win32 Interop</text>
+
+      <rect x="590" y="90" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="601" y="107" font-size="12" fill="#E6EDF3">PowerCreateRequest API</text>
+      <rect x="590" y="123" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="601" y="140" font-size="12" fill="#E6EDF3">Low-Level Input Hooks</text>
+      <rect x="590" y="156" width="194" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="601" y="173" font-size="12" fill="#E6EDF3">Tagged SendInput Filter</text>
+    </g>
+
+    <text x="410" y="230" text-anchor="middle" font-size="11.5" fill="#8B949E">Self-injected events are tagged so real mouse or keyboard input always pauses immediately</text>
+  </g>
+</svg>
